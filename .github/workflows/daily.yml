@@ -311,7 +311,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Sync backend (uv, runner Python 3.13; doc says 3.10+)
+      - name: Sync backend (uv, runner Python 3.13; doc says 3.12+)
         env:
           UV_PYTHON_DOWNLOADS: never
         run: cd backend && uv sync --python "$(command -v python3.13 || command -v python3)"
@@ -360,7 +360,7 @@ jobs:
           set -euo pipefail
           mkdir -p logs
           nohup bash start-all.sh > logs/start-all.log 2>&1 &
-          for hp in 8181/agent/health 8182/docs 8183/docs 8184/docs 3180/; do
+          for hp in 8181/ 8182/ 8183/ 8184/ 3180/; do
             port=${hp%%/*}; path=/${hp#*/}
             ok=
             tries=120; case "$port" in 8???) tries=48 ;; esac   # a dead backend costs 4 min, not 10
@@ -468,7 +468,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: Sync backend (uv, runner Python 3.13; doc says 3.10+)
+      - name: Sync backend (uv, runner Python 3.13; doc says 3.12+)
         env:
           UV_PYTHON_DOWNLOADS: never
         run: cd backend && uv sync --python "$(command -v python3.13 || command -v python3)"
@@ -517,7 +517,7 @@ jobs:
           set -euo pipefail
           mkdir -p logs
           nohup bash start-all.sh > logs/start-all.log 2>&1 &
-          for hp in 8181/agent/health 8182/docs 8183/docs 8184/docs 3180/; do
+          for hp in 8181/ 8182/ 8183/ 8184/ 3180/; do
             port=${hp%%/*}; path=/${hp#*/}
             ok=
             tries=120; case "$port" in 8???) tries=48 ;; esac   # a dead backend costs 4 min, not 10
