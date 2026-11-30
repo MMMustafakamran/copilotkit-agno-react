@@ -1,0 +1,181 @@
+# Components as Tools
+
+> Let your agent render rich React components directly in the chat by calling them as tools.
+
+<!-- interactive demo: gen-ui-tool-based -->
+
+## What is this? [#what-is-this]
+
+Tool-based Generative UI is the simplest form of Generative UI: you register
+a React component with `useComponent`, and CopilotKit exposes it to the
+agent as a tool. When the agent calls the tool, CopilotKit renders your
+component inline in the chat, passing the tool's arguments straight through
+as typed props.
+
+Unlike [tool rendering](/agno/generative-ui/tool-rendering), which wraps a
+real backend tool in a custom UI, tool-based GenUI is the component. There
+is no handler, no user interaction, no server-side execution. The agent
+decides when to show it, populates the data, and CopilotKit renders it.
+
+## When should I use this? [#when-should-i-use-this]
+
+Use `useComponent` when you want to:
+
+- Display rich UI (cards, charts, tables, dashboards) inline in the chat
+- Show structured data the agent has derived from its reasoning
+- Render previews, status indicators, or visual summaries
+- Let the agent present information beyond plain text
+
+For components that need user interaction, see
+[Human-in-the-loop](/agno/human-in-the-loop). For operational transparency
+around a real backend tool, see [Tool rendering](/agno/generative-ui/tool-rendering).
+
+## How it works in code [#how-it-works-in-code]
+
+<Steps>
+  <Step>
+    ### Declare the component as an external tool
+
+    Agno's AG-UI interface does not forward the request's tool definitions to
+    the model. The model only sees tools declared on the `Agent`, so a
+    component registered with `useComponent` needs a matching declaration
+    whose body stays empty. Mark it `external_execution=True`: Agno pauses the
+    run, the browser renders the component, and the run resumes with the
+    result.
+
+    The name and the arguments have to match the `useComponent` registration
+    exactly. The docstring is what the model reads, so describe when to call
+    it there.
+
+    ```python title="src/agents/chart_agent.py"
+    from agno.agent import Agent
+    from agno.models.openai import OpenAIChat
+    from agno.tools import tool
+
+
+    @tool(external_execution=True)
+    def render_bar_chart(title: str, data: list[dict]):
+        """
+        Render a bar chart in the chat.
+
+        Call this whenever the user asks for a chart or a comparison.
+
+        Args:
+            title (str): A concise chart title.
+            data (list[dict]): Items shaped `{label, value}`.
+        """
+
+
+    agent = Agent(
+        model=OpenAIChat(id="gpt-6-luna"),
+        db=db,
+        tools=[render_bar_chart],
+        instructions=SYSTEM_PROMPT,
+    )
+    ```
+
+  </Step>
+  <Step>
+    ### Give the agent somewhere to store the paused run
+
+    Agno stores the paused run before the browser can return its result, so
+    the `Agent` that owns the external tool needs a database. An agent with an
+    external tool and no `db` cannot resume after the browser answers.
+
+    ```python title="src/agents/chart_agent.py"
+    from agno.db.sqlite import SqliteDb
+
+    db = SqliteDb(db_file="tmp/agno.db")
+    ```
+
+    `SqliteDb` needs `sqlalchemy` installed. For production use durable shared
+    storage such as `PgDb`, because an ephemeral container file cannot resume a
+    run on another instance.
+
+  </Step>
+</Steps>
+
+The built-in agent needs no backend step. Import the hook and Zod in the
+component that registers the tool:
+
+```tsx
+import { useComponent } from "@copilotkit/react-core/v2";
+import { z } from "zod";
+```
+
+`useComponent` takes a name, a Zod schema for its props, and the component
+to render. The hook registers it as a frontend tool, so the agent can call
+it. The schema becomes the tool's parameters, which tell the model which
+arguments to send.
+
+<Callout type="warn">
+  `parameters` is optional, but leaving it out advertises the tool with an
+  empty parameter schema (`{ "type": "object", "properties": {} }`). The model
+  then has nothing to fill in, so it calls the tool with no arguments and your
+  component renders with no props. Pass a schema for any component that needs
+  data.
+</Callout>
+
+Define the props of your component as a Zod schema:
+
+```tsx title="bar-chart.tsx"
+import { z } from "zod";
+
+export const barChartPropsSchema = z.object({
+  title: z.string().describe("Chart title"),
+  description: z.string().describe("Brief description or subtitle"),
+  data: z.array(
+    z.object({
+      label: z.string(),
+      value: z.number(),
+    }),
+  ),
+});
+```
+
+Pass the schema and your component to `useComponent`:
+
+```typescript title="src/app/demos/gen-ui-tool-based/page.tsx"
+  useComponent({
+    name: "render_bar_chart",
+    description: "Display a bar chart with labeled numeric values.",
+    parameters: barChartPropsSchema,
+    render: BarChart,
+  });
+```
+
+`BarChart` is your own React component. It reads only its props and can
+stream in as the agent fills the payload. The demo builds it with
+[Recharts](https://recharts.org). It does not know anything about CopilotKit.
+
+<Callout type="info">
+  The `name` you pass to `useComponent` is what the agent sees as the tool
+  name. Make it a verb like `render_bar_chart` or `show_weather` so the LLM
+  reliably picks it when the user asks for that visualization.
+</Callout>
+
+To check it, ask the agent for a bar chart of quarterly sales. The bar chart
+renders inline in the chat with the data from the agent.
+
+## Rendering in a headless chat [#rendering-in-a-headless-chat]
+
+CopilotKit's built-in chat components render registered components for you. A
+headless or custom chat renders the message list itself, so no tool call
+renders unless you render it. The component is registered and the agent
+calls it, but the chat stays empty.
+
+Render the tool calls on each assistant message with
+`CopilotChatToolCallsView`:
+
+```tsx
+import { CopilotChatToolCallsView } from "@copilotkit/react-core/v2";
+
+<CopilotChatToolCallsView message={assistantMessage} messages={allMessages} />;
+```
+
+It looks up the sibling `tool`-role message for each tool call and hands both
+to the registered renderer. For finer placement, call `useRenderToolCall()` and
+render each tool call yourself. See
+[Headless UI](/agno/custom-look-and-feel/headless-ui).
+
+<IntegrationGrid path="generative-ui/tool-based" />

@@ -1,0 +1,20 @@
+[project]
+name = "agent"
+version = "0.1.0"
+requires-python = ">=3.12"
+# Doc (quickstart): uv add agno fastapi uvicorn openai ag-ui-protocol
+dependencies = [
+    "agno",
+    "fastapi",
+    "uvicorn",
+    "openai",
+    "ag-ui-protocol",
+    # Doc (frontend tools, HITL): `SqliteDb` needs `sqlalchemy` installed (pip install sqlalchemy)
+    "sqlalchemy",
+    # ADDED: AgentOS needs python-multipart for its form routes; no install step names it (FINDINGS minor note)
+    "python-multipart",
+    # Doc (page agents in the Code tab: reasoning, tool rendering, fixed schema, MCP Apps, sub-agents) call load_dotenv; no install step names python-dotenv
+    "python-dotenv",
+    # ADDED: sqlalchemy no longer pulls greenlet, which agno.db.sqlite needs (FINDINGS minor note)
+    "greenlet",
+]
