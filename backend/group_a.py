@@ -23,7 +23,8 @@ g.mount(
     "standin.py",
 )
 # generative-ui/reasoning + custom-look-and-feel/reasoning-messages: Code tab reasoning_agent.py
-g.mount(["reasoning-default", "reasoning-custom"], "pages/reasoning/reasoning_agent.py")
+# CHANGED: served from the harness copy reasoning_agent_fix.py (one line removed: `reasoning=False`, which agno 3 rejects); the verbatim file stays next to it
+g.mount(["reasoning-default", "reasoning-custom"], "pages/reasoning/reasoning_agent_fix.py")
 # frontend-tools: the page's src/agents/chart_agent.py snippets
 g.mount("frontend_tools", "pages/frontend-tools/chart_agent.py")
 

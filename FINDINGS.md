@@ -41,6 +41,7 @@ Stack: `@copilotkit/react-core` 1.90.0, `@copilotkit/react-ui` 1.90.0, `@copilot
 - Open Generative UI: the route calls a no-tools agent at `/open-gen-ui/agui` ("see `agent_server.py`"), which is never shown (stand-in agent).
 - MCP Apps: the agent server that mounts `mcp_apps_agent.py` is never shown.
 - Reasoning / Reasoning Messages: `reasoning_agent.py` says reasoning events come from a custom handler in an `agent_server.py` the page never shows.
+- Reasoning / Reasoning Messages: the Code tab's `reasoning_agent.py` passes `reasoning=False` to `Agent(...)`; with today's `agno` (3.x, what `uv add agno` installs) the agent fails on import: `TypeError: Agent.__init__() got an unexpected keyword argument 'reasoning'`. False is the default, so the line is dropped in the served copy (`reasoning_agent_fix.py`, `CHANGED:` line); the verbatim file stays next to it.
 - Chat, sidebar, popup, CSS, slots, headless UI, multimodal, voice, threads, governed actions, WebMCP, agent read-only context: the pages show only frontend code; their Code tab shows the showcase's sales agent, which imports a `tools` package never shown (stand-in: the quickstart agent plus a `db`).
 - Human-in-the-Loop: the agent declares `offerOptions`, the page's frontend registers `book_call`; the page itself says Agno's AG-UI interface does not forward frontend tool definitions to the model.
 - Sub-agents: neither snippet shows the supervisor `agent`; the Code tab's `subagents.py` has it.
